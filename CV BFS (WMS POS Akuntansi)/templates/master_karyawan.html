@@ -1,0 +1,342 @@
+<!-- wms_web/templates/master_karyawan.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="text-3xl font-bold text-gray-800 mb-6">Master Karyawan</h1>
+
+<div class="bg-white p-6 rounded-lg shadow-md mb-8">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Tambah Karyawan Baru</h2>
+    <form id="add-karyawan-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label for="nama_karyawan" class="block text-sm font-medium text-gray-700">Nama Karyawan</label>
+            <input type="text" id="nama_karyawan" name="nama_karyawan" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+        </div>
+        <div>
+            <label for="no_hp" class="block text-sm font-medium text-gray-700">No HP</label>
+            <input type="text" id="no_hp" name="no_hp" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+        </div>
+        <div class="md:col-span-2">
+            <label for="alamat" class="block text-sm font-medium text-gray-700">Alamat</label>
+            <input type="text" id="alamat" name="alamat" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+        </div>
+        <div>
+            <label for="tgl_masuk_kerja" class="block text-sm font-medium text-gray-700">Tanggal Masuk Kerja</label>
+            <input type="date" id="tgl_masuk_kerja" name="tgl_masuk_kerja" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+        </div>
+        <div>
+            <label for="jabatan" class="block text-sm font-medium text-gray-700">Jabatan</label>
+            <select id="jabatan" name="jabatan" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+                <option value="">Pilih Jabatan</option>
+                <option value="Admin">Admin</option>
+                <option value="Sales">Sales</option>
+                <option value="Sopir">Sopir</option>
+                <option value="Kuli">Kuli</option>
+            </select>
+        </div>
+        <div>
+            <label for="status" class="block text-sm font-medium text-gray-700">Status</label>
+            <select id="status" name="status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+                <option value="Aktif">Aktif</option>
+                <option value="Nonaktif">Nonaktif</option>
+            </select>
+        </div>
+        <div class="md:col-span-2 flex justify-end">
+            {% if session.get('role') == 'owner' or session.get('role') == 'admin_gudang' %}
+            <button type="submit" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-75">
+                <i class="fas fa-plus mr-2"></i> Tambah Karyawan
+            </button>
+            {% else %}
+            <button type="submit" class="bg-gray-400 text-white px-4 py-2 rounded-md cursor-not-allowed" disabled>
+                <i class="fas fa-plus mr-2"></i> Tambah Karyawan (No Akses)
+            </button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Daftar Karyawan</h2>
+    <div class="overflow-x-auto">
+        <table class="min-w-full bg-white border border-gray-200">
+            <thead>
+                <tr class="bg-gray-100 text-gray-600 uppercase text-sm leading-normal">
+                    <th class="py-3 px-6 text-left">Nama Karyawan</th>
+                    <th class="py-3 px-6 text-left">No HP</th>
+                    <th class="py-3 px-6 text-left">Alamat</th>
+                    <th class="py-3 px-6 text-left">Tgl Masuk Kerja</th>
+                    <th class="py-3 px-6 text-left">Jabatan</th>
+                    <th class="py-3 px-6 text-left">Status</th>
+                    <th class="py-3 px-6 text-center">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="karyawan-table-body" class="text-gray-600 text-sm font-light">
+                <!-- Data will be loaded here by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="edit-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
+        <h3 class="text-xl font-semibold mb-4">Edit Data Karyawan</h3>
+        <form id="edit-karyawan-form">
+            <input type="hidden" id="edit-id">
+            <div class="grid grid-cols-1 gap-4 mb-4">
+                <div>
+                    <label for="edit-nama_karyawan" class="block text-sm font-medium text-gray-700">Nama Karyawan</label>
+                    <input type="text" id="edit-nama_karyawan" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                </div>
+                <div>
+                    <label for="edit-no_hp" class="block text-sm font-medium text-gray-700">No HP</label>
+                    <input type="text" id="edit-no_hp" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                </div>
+                <div>
+                    <label for="edit-alamat" class="block text-sm font-medium text-gray-700">Alamat</label>
+                    <input type="text" id="edit-alamat" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                </div>
+                <div>
+                    <label for="edit-tgl_masuk_kerja" class="block text-sm font-medium text-gray-700">Tanggal Masuk Kerja</label>
+                    <input type="date" id="edit-tgl_masuk_kerja" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                </div>
+                <div>
+                    <label for="edit-jabatan" class="block text-sm font-medium text-gray-700">Jabatan</label>
+                    <select id="edit-jabatan" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                        <option value="Admin">Admin</option>
+                        <option value="Sales">Sales</option>
+                        <option value="Sopir">Sopir</option>
+                        <option value="Kuli">Kuli</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="edit-status" class="block text-sm font-medium text-gray-700">Status</label>
+                    <select id="edit-status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                        <option value="Aktif">Aktif</option>
+                        <option value="Nonaktif">Nonaktif</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2">
+                <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-md border border-gray-300 hover:bg-gray-100">Batal</button>
+                <button type="submit" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-600">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const addKaryawanForm = document.getElementById('add-karyawan-form');
+        const karyawanTableBody = document.getElementById('karyawan-table-body');
+        const tglMasukKerjaInput = document.getElementById('tgl_masuk_kerja');
+
+        const editModal = document.getElementById('edit-modal');
+        const editKaryawanForm = document.getElementById('edit-karyawan-form');
+        const editIdInput = document.getElementById('edit-id');
+        const editNamaKaryawanInput = document.getElementById('edit-nama_karyawan');
+        const editNoHpInput = document.getElementById('edit-no_hp');
+        const editAlamatInput = document.getElementById('edit-alamat');
+        const editTglMasukKerjaInput = document.getElementById('edit-tgl_masuk_kerja');
+        const editJabatanInput = document.getElementById('edit-jabatan');
+        const editStatusSelect = document.getElementById('edit-status');
+
+        const userRole = "{{ session.get('role') }}"; // Get user role from Jinja2
+
+        // Set default date to today in YYYY-MM-DD format for input type="date"
+        tglMasukKerjaInput.value = getTodayDateForInput();
+
+        function fetchKaryawan() {
+            fetch('/api/master_karyawan')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Not authorized to fetch karyawan data.');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    karyawanTableBody.innerHTML = ''; // Clear existing rows
+                    if (data.length === 0) {
+                        karyawanTableBody.innerHTML = `<tr><td colspan="7" class="py-3 px-6 text-center">Belum ada data karyawan.</td></tr>`;
+                    } else {
+                        data.forEach(karyawan => {
+                            const row = `
+                                <tr class="border-b border-gray-200 hover:bg-gray-100">
+                                    <td class="py-3 px-6 text-left whitespace-nowrap">${karyawan.nama_karyawan}</td>
+                                    <td class="py-3 px-6 text-left">${karyawan.no_hp}</td>
+                                    <td class="py-3 px-6 text-left">${karyawan.alamat}</td>
+                                    <td class="py-3 px-6 text-left">${karyawan.tgl_masuk_kerja}</td>
+                                    <td class="py-3 px-6 text-left">${karyawan.jabatan}</td>
+                                    <td class="py-3 px-6 text-left">${karyawan.status}</td>
+                                    <td class="py-3 px-6 text-center">
+                                        ${userRole === 'owner' ? `
+                                        <button type="button" data-id="${karyawan.id}"
+                                                data-nama="${karyawan.nama_karyawan}"
+                                                data-hp="${karyawan.no_hp}"
+                                                data-alamat="${karyawan.alamat}"
+                                                data-tgl="${karyawan.tgl_masuk_kerja}"
+                                                data-jabatan="${karyawan.jabatan}"
+                                                data-status="${karyawan.status}"
+                                                class="edit-btn text-blue-500 hover:text-blue-700 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button type="button" data-id="${karyawan.id}" class="delete-btn text-red-500 hover:text-red-700">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                        ` : `
+                                        <span class="text-gray-400">No Akses</span>
+                                        `}
+                                    </td>
+                                </tr>
+                            `;
+                            karyawanTableBody.insertAdjacentHTML('beforeend', row);
+                        });
+
+                        // Add event listeners for edit and delete buttons
+                        document.querySelectorAll('.edit-btn').forEach(button => {
+                            button.addEventListener('click', openEditModal);
+                        });
+                        document.querySelectorAll('.delete-btn').forEach(button => {
+                            button.addEventListener('click', deleteKaryawan);
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching karyawan:', error);
+                    // showToast('Gagal memuat data karyawan.', 'error'); // This toast might be redundant if backend redirects
+                });
+        }
+
+        addKaryawanForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const nama_karyawan = document.getElementById('nama_karyawan').value.trim();
+            const no_hp = document.getElementById('no_hp').value.trim();
+            const alamat = document.getElementById('alamat').value.trim();
+            const tgl_masuk_kerja_raw = document.getElementById('tgl_masuk_kerja').value; // YYYY-MM-DD
+            const tgl_masuk_kerja_formatted = formatDate(tgl_masuk_kerja_raw); // Convert to DD-MM-YYYY
+            const jabatan = document.getElementById('jabatan').value;
+            const status = document.getElementById('status').value;
+
+            if (!jabatan) {
+                showToast('Pilih jabatan terlebih dahulu.', 'error');
+                return;
+            }
+
+            fetch('/api/master_karyawan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    nama_karyawan: nama_karyawan,
+                    no_hp: no_hp,
+                    alamat: alamat,
+                    tgl_masuk_kerja: tgl_masuk_kerja_formatted,
+                    jabatan: jabatan,
+                    status: status
+                }),
+            })
+            .then(response => response.json().then(data => ({status: response.status, body: data})))
+            .then(({status, body}) => {
+                if (status >= 200 && status < 300) {
+                    showToast(body.message, 'success');
+                    addKaryawanForm.reset();
+                    tglMasukKerjaInput.value = getTodayDateForInput(); // Reset date to today
+                    document.getElementById('jabatan').value = ''; // Reset jabatan dropdown
+                    document.getElementById('status').value = 'Aktif'; // Reset status to default
+                    fetchKaryawan(); // Refresh table
+                } else {
+                    showToast(body.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error adding karyawan:', error);
+                showToast('Terjadi kesalahan saat menambahkan karyawan.', 'error');
+            });
+        });
+
+        function openEditModal(event) {
+            const button = event.currentTarget;
+            editIdInput.value = button.dataset.id;
+            editNamaKaryawanInput.value = button.dataset.nama;
+            editNoHpInput.value = button.dataset.hp;
+            editAlamatInput.value = button.dataset.alamat;
+            editTglMasukKerjaInput.value = button.dataset.tgl ? button.dataset.tgl.split('-').reverse().join('-') : ''; // Convert DD-MM-YYYY to YYYY-MM-DD for input type="date"
+            editJabatanInput.value = button.dataset.jabatan;
+            editStatusSelect.value = button.dataset.status;
+            editModal.classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            editModal.classList.add('hidden');
+        }
+
+        editKaryawanForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const id = editIdInput.value;
+            const nama_karyawan = editNamaKaryawanInput.value.trim();
+            const no_hp = editNoHpInput.value.trim();
+            const alamat = editAlamatInput.value.trim();
+            const tgl_masuk_kerja_raw = editTglMasukKerjaInput.value; // YYYY-MM-DD
+            const tgl_masuk_kerja_formatted = formatDate(tgl_masuk_kerja_raw); // Convert to DD-MM-YYYY
+            const jabatan = editJabatanInput.value;
+            const status = editStatusSelect.value;
+
+            fetch(`/api/master_karyawan/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    nama_karyawan: nama_karyawan,
+                    no_hp: no_hp,
+                    alamat: alamat,
+                    tgl_masuk_kerja: tgl_masuk_kerja_formatted,
+                    jabatan: jabatan,
+                    status: status
+                }),
+            })
+            .then(response => response.json().then(data => ({status: response.status, body: data})))
+            .then(({status, body}) => {
+                if (status >= 200 && status < 300) {
+                    showToast(body.message, 'success');
+                    closeEditModal();
+                    fetchKaryawan(); // Refresh table
+                } else {
+                    showToast(body.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error updating karyawan:', error);
+                showToast('Terjadi kesalahan saat memperbarui karyawan.', 'error');
+            });
+        });
+
+        function deleteKaryawan(event) {
+            const id = event.currentTarget.dataset.id;
+            if (confirm('Apakah Anda yakin ingin menghapus data karyawan ini?')) {
+                fetch(`/api/master_karyawan/${id}`, {
+                    method: 'DELETE',
+                })
+                .then(response => response.json().then(data => ({status: response.status, body: data})))
+                .then(({status, body}) => {
+                    if (status >= 200 && status < 300) {
+                        showToast(body.message, 'success');
+                        fetchKaryawan(); // Refresh table
+                    } else {
+                        showToast(body.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error deleting karyawan:', error);
+                    showToast('Terjadi kesalahan saat menghapus karyawan.', 'error');
+                });
+            }
+        }
+
+        // Initial fetch
+        fetchKaryawan();
+    });
+</script>
+{% endblock %}
+

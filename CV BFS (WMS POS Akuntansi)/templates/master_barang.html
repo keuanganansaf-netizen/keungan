@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="text-3xl font-bold text-gray-800 mb-6">Master Barang</h1>
+
+<div class="bg-white p-6 rounded-lg shadow-md mb-8">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Tambah Barang Baru</h2>
+    <form id="add-barang-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label for="merk" class="block text-sm font-medium text-gray-700">Merk</label>
+            <input type="text" id="merk" name="merk" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+        </div>
+        <div>
+            <label for="nama_barang" class="block text-sm font-medium text-gray-700">Nama Barang</label>
+            <input type="text" id="nama_barang" name="nama_barang" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+        </div>
+        <div>
+            <label for="stok_awal" class="block text-sm font-medium text-gray-700">Stok Awal</label>
+            <input type="number" id="stok_awal" name="stok_awal" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required min="0">
+        </div>
+        <div>
+            <label for="harga_jual_acuan" class="block text-sm font-medium text-gray-700">Harga Jual Acuan</label>
+            <input type="number" id="harga_jual_acuan" name="harga_jual_acuan" 
+                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2"
+                   placeholder="Harga jual acuan (opsional)" min="0">
+        </div>
+        {% if session.get('role') == 'owner' %}
+        <div>
+            <label for="harga_beli" class="block text-sm font-medium text-gray-700">Harga Beli</label>
+            <input type="number" id="harga_beli" name="harga_beli" 
+                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2"
+                   placeholder="Harga beli (hanya owner)" min="0">
+        </div>
+        {% endif %}
+        <div class="md:col-span-2 flex justify-end">
+            {% if session.get('role') == 'owner' or session.get('role') == 'admin_gudang' %}
+            <button type="submit" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-75">
+                <i class="fas fa-plus mr-2"></i> Tambah Barang
+            </button>
+            {% else %}
+            <button type="submit" class="bg-gray-400 text-white px-4 py-2 rounded-md cursor-not-allowed" disabled>
+                <i class="fas fa-plus mr-2"></i> Tambah Barang (Hanya Owner & Admin Gudang)
+            </button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Daftar Barang</h2>
+    <div class="overflow-x-auto">
+        <table class="min-w-full bg-white border border-gray-200">
+            <thead>
+                <tr class="bg-gray-100 text-gray-600 uppercase text-sm leading-normal">
+                    <th class="py-3 px-6 text-left">Kode</th>
+                    <th class="py-3 px-6 text-left">Merk</th>
+                    <th class="py-3 px-6 text-left">Nama Barang</th>
+                    <th class="py-3 px-6 text-left">Stok Awal</th>
+                    {% if session.get('role') == 'owner' %}
+                    <th class="py-3 px-6 text-left">Harga Beli</th>
+                    {% endif %}
+                    <th class="py-3 px-6 text-left">Harga Jual Acuan</th>
+                    <th class="py-3 px-6 text-center">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="barang-table-body" class="text-gray-600 text-sm font-light">
+                <!-- Data will be loaded by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Update Modal -->
+<div id="update-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
+        <h3 class="text-xl font-semibold mb-4">Update Barang</h3>
+        <form id="update-form">
+            <input type="hidden" id="update-id">
+            <div class="grid grid-cols-1 gap-4 mb-4">
+                <div>
+                    <label for="update-merk" class="block text-sm font-medium text-gray-700">Merk</label>
+                    <input type="text" id="update-merk" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                </div>
+                <div>
+                    <label for="update-nama" class="block text-sm font-medium text-gray-700">Nama Barang</label>
+                    <input type="text" id="update-nama" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                </div>
+                <div>
+                    <label for="update-stok" class="block text-sm font-medium text-gray-700">Stok Awal</label>
+                    <input type="number" id="update-stok" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required min="0">
+                </div>
+                {% if session.get('role') == 'owner' %}
+                <div>
+                    <label for="update-harga-beli" class="block text-sm font-medium text-gray-700">Harga Beli</label>
+                    <input type="number" id="update-harga-beli" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" min="0">
+                </div>
+                {% endif %}
+                <div>
+                    <label for="update-harga-jual" class="block text-sm font-medium text-gray-700">Harga Jual Acuan</label>
+                    <input type="number" id="update-harga-jual" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" min="0">
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-md border border-gray-300 hover:bg-gray-100">Batal</button>
+                <button type="submit" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-600">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Modal functions
+    function openUpdateModal(barang) {
+        document.getElementById('update-modal').classList.remove('hidden');
+        document.getElementById('update-id').value = barang.id;
+        document.getElementById('update-merk').value = barang.merk;
+        document.getElementById('update-nama').value = barang.nama_barang;
+        document.getElementById('update-stok').value = barang.stok_awal;
+        {% if session.get('role') == 'owner' %}
+        document.getElementById('update-harga-beli').value = barang.harga_beli || '';
+        {% endif %}
+        document.getElementById('update-harga-jual').value = barang.harga_jual_acuan || '';
+    }
+
+    function closeModal() {
+        document.getElementById('update-modal').classList.add('hidden');
+    }
+
+    // Event delegation for edit buttons
+    document.addEventListener('click', function(e) {
+        if (e.target && (e.target.classList.contains('edit-btn') || e.target.closest('.edit-btn'))) {
+            const editBtn = e.target.classList.contains('edit-btn') ? e.target : e.target.closest('.edit-btn');
+            const barang = JSON.parse(editBtn.dataset.barang);
+            openUpdateModal(barang);
+        }
+    });
+
+    // Form submission handlers
+    document.getElementById('update-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const id = document.getElementById('update-id').value;
+        const payload = {
+            merk: document.getElementById('update-merk').value,
+            nama_barang: document.getElementById('update-nama').value,
+            stok_awal: document.getElementById('update-stok').value
+        };
+
+        // Only owner can update harga_beli
+        {% if session.get('role') == 'owner' %}
+        payload.harga_beli = document.getElementById('update-harga-beli').value ? parseInt(document.getElementById('update-harga-beli').value) : null;
+        {% endif %}
+
+        // Both owner and admin_gudang can update harga_jual_acuan
+        payload.harga_jual_acuan = document.getElementById('update-harga-jual').value ? parseInt(document.getElementById('update-harga-jual').value) : null;
+
+        fetch('/api/master_barang/' + id, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Data barang berhasil diperbarui', 'success');
+                fetchBarang();
+                closeModal();
+            } else {
+                showToast(data.message || 'Gagal memperbarui data', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Terjadi kesalahan saat memperbarui data', 'error');
+        });
+    });
+
+    // Function to handle delete
+    function deleteBarang(id, nama) {
+        if (confirm('Apakah Anda yakin ingin menghapus barang "' + nama + '"?')) {
+            fetch('/api/master_barang/' + id, {
+                method: 'DELETE',
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    fetchBarang();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error deleting barang:', error);
+                showToast('Terjadi kesalahan saat menghapus barang.', 'error');
+            });
+        }
+    }
+
+    // Fetch and display barang data
+    function fetchBarang() {
+        fetch('/api/master_barang')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Not authorized to fetch master barang data.');
+                }
+                return response.json();
+            })
+            .then(data => {
+                const tableBody = document.getElementById('barang-table-body');
+                tableBody.innerHTML = '';
+
+                if (data.length === 0) {
+                    const colSpan = {% if session.get('role') == 'owner' %}7{% else %}6{% endif %};
+                    tableBody.innerHTML = '<tr><td colspan="' + colSpan + '" class="py-4 text-center text-gray-500">Tidak ada data barang</td></tr>';
+                    return;
+                }
+
+                data.forEach(barang => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-gray-200 hover:bg-gray-50';
+                    let rowContent = '<td class="py-3 px-6">' + barang.kode_barang + '</td>' +
+                                   '<td class="py-3 px-6">' + barang.merk + '</td>' +
+                                   '<td class="py-3 px-6">' + barang.nama_barang + '</td>' +
+                                   '<td class="py-3 px-6">' + barang.stok_awal + '</td>';
+
+                    // Only show harga_beli for owner
+                    {% if session.get('role') == 'owner' %}
+                    rowContent += '<td class="py-3 px-6">' + (barang.harga_beli ? 'Rp ' + barang.harga_beli.toLocaleString('id-ID') : '-') + '</td>';
+                    {% endif %}
+
+                    // Show harga_jual_acuan for both roles
+                    rowContent += '<td class="py-3 px-6">' + (barang.harga_jual_acuan ? 'Rp ' + barang.harga_jual_acuan.toLocaleString('id-ID') : '-') + '</td>';
+
+                    rowContent += '<td class="py-3 px-6 text-center">';
+
+                    // Only owner can edit and delete
+                    {% if session.get('role') == 'owner' %}
+                    rowContent += '<button class="edit-btn text-blue-500 hover:text-blue-700 mr-2 px-2 py-1" data-barang=\'' + JSON.stringify(barang).replace(/'/g, "&apos;") + '\'><i class="fas fa-edit"></i></button>' +
+                                '<button class="text-red-500 hover:text-red-700 px-2 py-1" onclick="deleteBarang(' + barang.id + ', \'' + barang.nama_barang.replace(/'/g, "&apos;") + '\')"><i class="fas fa-trash"></i></button>';
+                    {% else %}
+                    rowContent += '<span class="text-gray-400">No Akses</span>';
+                    {% endif %}
+
+                    rowContent += '</td>';
+                    row.innerHTML = rowContent;
+                    tableBody.appendChild(row);
+                });
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Gagal memuat data barang', 'error');
+            });
+    }
+
+    // Initial load
+    document.addEventListener('DOMContentLoaded', fetchBarang);
+
+    // Add new barang form handler
+    document.getElementById('add-barang-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = {
+            merk: document.getElementById('merk').value,
+            nama_barang: document.getElementById('nama_barang').value,
+            stok_awal: parseInt(document.getElementById('stok_awal').value),
+            harga_jual_acuan: document.getElementById('harga_jual_acuan').value ? parseInt(document.getElementById('harga_jual_acuan').value) : null
+        };
+
+        // Only owner can set harga_beli
+        {% if session.get('role') == 'owner' %}
+        formData.harga_beli = document.getElementById('harga_beli').value ? parseInt(document.getElementById('harga_beli').value) : null;
+        {% endif %}
+
+        fetch('/api/master_barang', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData),
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Barang berhasil ditambahkan', 'success');
+                document.getElementById('add-barang-form').reset();
+                fetchBarang();
+            } else {
+                showToast(data.message || 'Gagal menambahkan barang', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Terjadi kesalahan saat menambahkan barang', 'error');
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,243 @@
+<!-- Penyesuaian Stok -->
+ <!-- wms_web/templates/penyesuaian_stok.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="text-3xl font-bold text-gray-800 mb-6">Penyesuaian Stok Barang</h1>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+    <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow-md">
+        <h2 class="text-xl font-semibold text-gray-700 mb-4">Input Penyesuaian</h2>
+        <form id="penyesuaian-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="kode_barang_penyesuaian" class="block text-sm font-medium text-gray-700">Kode Barang</label>
+                <select id="kode_barang_penyesuaian" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+                    <option value="">Pilih Kode Barang</option>
+                </select>
+            </div>
+            <div>
+                <label for="nama_barang_penyesuaian" class="block text-sm font-medium text-gray-700">Nama Barang</label>
+                <input type="text" id="nama_barang_penyesuaian" class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 shadow-sm p-2" readonly>
+            </div>
+            <div>
+                <label for="stok_saat_ini" class="block text-sm font-medium text-gray-700">Stok Saat Ini</label>
+                <input type="text" id="stok_saat_ini" class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 shadow-sm p-2" readonly>
+            </div>
+            <div>
+                <label for="jumlah_penyesuaian" class="block text-sm font-medium text-gray-700">Jumlah Penyesuaian (dus)</label>
+                <input type="number" id="jumlah_penyesuaian" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+                <p class="text-xs text-gray-500 mt-1">(+ untuk tambah, - untuk kurang)</p>
+            </div>
+            <div class="md:col-span-2">
+                <label for="keterangan" class="block text-sm font-medium text-gray-700">Keterangan</label>
+                <input type="text" id="keterangan" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2">
+            </div>
+            <div class="md:col-span-2 flex justify-end">
+                <button type="submit" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-75">
+                    <i class="fas fa-save mr-2"></i> Simpan Penyesuaian
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-md">
+        <h2 class="text-xl font-semibold text-gray-700 mb-4">Filter Riwayat</h2>
+        <div>
+            <label for="filter_kode_barang" class="block text-sm font-medium text-gray-700">Kode Barang</label>
+            <select id="filter_kode_barang" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2">
+                <option value="">Semua Barang</option>
+            </select>
+        </div>
+        <div class="mt-4 space-y-2">
+            <button type="button" id="apply-filter-btn" class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-75 w-full">
+                <i class="fas fa-filter mr-2"></i> Terapkan Filter
+            </button>
+            <button type="button" id="reset-filter-btn" class="bg-gray-500 text-white px-4 py-2 rounded-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-opacity-75 w-full">
+                <i class="fas fa-sync-alt mr-2"></i> Reset Filter
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Riwayat Penyesuaian Stok</h2>
+    <div class="overflow-x-auto">
+        <table class="min-w-full bg-white border border-gray-200">
+            <thead>
+                <tr class="bg-gray-100 text-gray-600 uppercase text-sm leading-normal">
+                    <th class="py-3 px-6 text-left">Tanggal</th>
+                    <th class="py-3 px-6 text-left">Jam</th>
+                    <th class="py-3 px-6 text-left">Kode Barang</th>
+                    <th class="py-3 px-6 text-left">Nama Barang</th>
+                    <th class="py-3 px-6 text-left">Jumlah Penyesuaian</th>
+                    <th class="py-3 px-6 text-left">Keterangan</th>
+                </tr>
+            </thead>
+            <tbody id="penyesuaian-log-table-body" class="text-gray-600 text-sm font-light">
+                <!-- Data will be loaded here by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const kodeBarangPenyesuaianSelect = document.getElementById('kode_barang_penyesuaian');
+        const namaBarangPenyesuaianInput = document.getElementById('nama_barang_penyesuaian');
+        const stokSaatIniInput = document.getElementById('stok_saat_ini');
+        const jumlahPenyesuaianInput = document.getElementById('jumlah_penyesuaian');
+        const keteranganInput = document.getElementById('keterangan');
+        const penyesuaianForm = document.getElementById('penyesuaian-form');
+        const filterKodeBarangSelect = document.getElementById('filter_kode_barang');
+        const applyFilterBtn = document.getElementById('apply-filter-btn');
+        const resetFilterBtn = document.getElementById('reset-filter-btn');
+        const penyesuaianLogTableBody = document.getElementById('penyesuaian-log-table-body');
+
+        let masterBarangList = [];
+
+        function fetchMasterBarangForDropdowns() {
+            fetch('/api/penyesuaian_stok_data')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Not authorized to fetch master barang data for dropdowns.');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    masterBarangList = data;
+                    kodeBarangPenyesuaianSelect.innerHTML = '<option value="">Pilih Kode Barang</option>';
+                    filterKodeBarangSelect.innerHTML = '<option value="">Semua Barang</option>';
+                    data.forEach(barang => {
+                        const option1 = document.createElement('option');
+                        option1.value = barang.kode_barang;
+                        option1.textContent = barang.kode_barang;
+                        kodeBarangPenyesuaianSelect.appendChild(option1);
+
+                        const option2 = document.createElement('option');
+                        option2.value = barang.kode_barang;
+                        option2.textContent = barang.kode_barang;
+                        filterKodeBarangSelect.appendChild(option2);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error fetching master barang for dropdowns:', error);
+                    // showToast('Gagal memuat daftar barang.', 'error'); // This toast might be redundant if backend redirects
+                });
+        }
+
+        kodeBarangPenyesuaianSelect.addEventListener('change', function() {
+            const selectedKode = this.value;
+            if (selectedKode) {
+                fetch(`/api/get_stok_info/${selectedKode}`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Not authorized to fetch stock info.');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        namaBarangPenyesuaianInput.value = data.nama_barang;
+                        stokSaatIniInput.value = data.stok_saat_ini;
+                    })
+                    .catch(error => {
+                        console.error('Error fetching stok info:', error);
+                        namaBarangPenyesuaianInput.value = '';
+                        stokSaatIniInput.value = '0';
+                        // showToast('Gagal memuat info stok.', 'error'); // This toast might be redundant if backend redirects
+                    });
+            } else {
+                namaBarangPenyesuaianInput.value = '';
+                stokSaatIniInput.value = '';
+            }
+        });
+
+        penyesuaianForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const kode = kodeBarangPenyesuaianSelect.value;
+            const nama_barang = namaBarangPenyesuaianInput.value;
+            const jumlah_penyesuaian = jumlahPenyesuaianInput.value;
+            const keterangan = keteranganInput.value.trim();
+
+            fetch('/api/penyesuaian_stok', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    kode_barang: kode,
+                    nama_barang: nama_barang,
+                    jumlah_penyesuaian: jumlah_penyesuaian,
+                    keterangan: keterangan
+                }),
+            })
+            .then(response => response.json().then(data => ({status: response.status, body: data})))
+            .then(({status, body}) => {
+                if (status >= 200 && status < 300) {
+                    showToast(body.message, 'success');
+                    penyesuaianForm.reset();
+                    namaBarangPenyesuaianInput.value = '';
+                    stokSaatIniInput.value = '';
+                    fetchPenyesuaianLog(); // Refresh log table
+                } else {
+                    showToast(body.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error saving penyesuaian:', error);
+                showToast('Terjadi kesalahan saat menyimpan penyesuaian.', 'error');
+            });
+        });
+
+        function fetchPenyesuaianLog() {
+            const selectedKode = filterKodeBarangSelect.value;
+            const queryParams = new URLSearchParams();
+            if (selectedKode) {
+                queryParams.append('kode_barang', selectedKode);
+            }
+
+            fetch(`/api/penyesuaian_stok_log?${queryParams.toString()}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Not authorized to fetch penyesuaian log.');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    penyesuaianLogTableBody.innerHTML = ''; // Clear existing rows
+                    if (data.length === 0) {
+                        penyesuaianLogTableBody.innerHTML = `<tr><td colspan="6" class="py-3 px-6 text-center">Tidak ada riwayat penyesuaian.</td></tr>`;
+                    } else {
+                        data.forEach(log => {
+                            const row = `
+                                <tr class="border-b border-gray-200 hover:bg-gray-100">
+                                    <td class="py-3 px-6 text-left whitespace-nowrap">${log.tanggal}</td>
+                                    <td class="py-3 px-6 text-left">${log.jam}</td>
+                                    <td class="py-3 px-6 text-left">${log.kode_barang}</td>
+                                    <td class="py-3 px-6 text-left">${log.nama_barang}</td>
+                                    <td class="py-3 px-6 text-left">${log.jumlah_penyesuaian}</td>
+                                    <td class="py-3 px-6 text-left">${log.keterangan}</td>
+                                </tr>
+                            `;
+                            penyesuaianLogTableBody.insertAdjacentHTML('beforeend', row);
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching penyesuaian log:', error);
+                    // showToast('Gagal memuat riwayat penyesuaian.', 'error'); // This toast might be redundant if backend redirects
+                });
+        }
+
+        applyFilterBtn.addEventListener('click', fetchPenyesuaianLog);
+        resetFilterBtn.addEventListener('click', function() {
+            filterKodeBarangSelect.value = '';
+            fetchPenyesuaianLog();
+        });
+
+        // Initial fetches
+        fetchMasterBarangForDropdowns();
+        fetchPenyesuaianLog();
+    });
+</script>
+
+{% endblock %}

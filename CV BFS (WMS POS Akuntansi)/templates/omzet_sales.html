@@ -1,0 +1,179 @@
+<!-- Omzet Sales -->
+ <!-- wms_web/templates/omzet_sales.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="text-3xl font-bold text-gray-800 mb-6">Omzet Sales (Kuantitas Dus)</h1> {# MODIFIED: Added (Kuantitas Dus) #}
+
+<div class="bg-white p-6 rounded-lg shadow-md mb-8">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Filter Omzet</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <div>
+            <label for="dari_tanggal" class="block text-sm font-medium text-gray-700">Dari Tanggal</label>
+            <input type="date" id="dari_tanggal" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2">
+        </div>
+        <div>
+            <label for="sampai_tanggal" class="block text-sm font-medium text-gray-700">Sampai Tanggal</label>
+            <input type="date" id="sampai_tanggal" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2">
+        </div>
+        <div>
+            <button type="button" id="tampilkan-omzet-btn" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-75 w-full">
+                <i class="fas fa-eye mr-2"></i> Tampilkan Omzet
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md mb-8">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Daftar Omzet Sales</h2>
+    <div class="overflow-x-auto">
+        <table class="min-w-full bg-white border border-gray-200">
+            <thead>
+                <tr class="bg-gray-100 text-gray-600 uppercase text-sm leading-normal">
+                    <th class="py-3 px-6 text-left">Nama Sales</th>
+                    <th class="py-3 px-6 text-left">Omzet Penjualan (Dus)</th> {# MODIFIED #}
+                    <th class="py-3 px-6 text-left">TMO (Dus)</th> {# MODIFIED #}
+                    <th class="py-3 px-6 text-left">Total Omzet Bersih (Dus)</th> {# MODIFIED #}
+                </tr>
+            </thead>
+            <tbody id="omzet-sales-table-body" class="text-gray-600 text-sm font-light">
+                <!-- Data will be loaded here by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Isi TMO (Tidak Masuk Omzet - Dus)</h2> {# MODIFIED #}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label for="nama_sales_tmo" class="block text-sm font-medium text-gray-700">Nama Sales</label>
+            <select id="nama_sales_tmo" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2">
+                <option value="">Pilih Sales</option>
+            </select>
+        </div>
+        <div>
+            <label for="tmo_value" class="block text-sm font-medium text-gray-700">TMO (Dus)</label> {# MODIFIED #}
+            <input type="number" id="tmo_value" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" min="0">
+        </div>
+        <div class="md:col-span-2 flex justify-end">
+            {% if session.get('role') == 'owner' %}
+            <button type="button" id="simpan-tmo-btn" class="bg-secondary text-white px-4 py-2 rounded-md hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-opacity-75">
+                <i class="fas fa-save mr-2"></i> Simpan TMO
+            </button>
+            {% else %}
+            <button type="button" class="bg-gray-400 text-white px-4 py-2 rounded-md cursor-not-allowed" disabled>
+                <i class="fas fa-save mr-2"></i> Simpan TMO (Hanya Owner)
+            </button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const dariTanggalInput = document.getElementById('dari_tanggal');
+        const sampaiTanggalInput = document.getElementById('sampai_tanggal');
+        const tampilkanOmzetBtn = document.getElementById('tampilkan-omzet-btn');
+        const omzetSalesTableBody = document.getElementById('omzet-sales-table-body');
+        const namaSalesTmoSelect = document.getElementById('nama_sales_tmo');
+        const tmoValueInput = document.getElementById('tmo_value');
+        const simpanTmoBtn = document.getElementById('simpan-tmo-btn');
+
+        // Set default dates to start/end of current month for convenience
+        const today = new Date();
+        const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+        dariTanggalInput.value = firstDayOfMonth.toISOString().split('T')[0];
+        sampaiTanggalInput.value = lastDayOfMonth.toISOString().split('T')[0];
+
+        function fetchOmzetSales() {
+            const dariTanggal = dariTanggalInput.value ? formatDate(dariTanggalInput.value) : '';
+            const sampaiTanggal = sampaiTanggalInput.value ? formatDate(sampaiTanggalInput.value) : '';
+
+            const queryParams = new URLSearchParams();
+            if (dariTanggal) queryParams.append('dari_tanggal', dariTanggal);
+            if (sampaiTanggal) queryParams.append('sampai_tanggal', sampaiTanggal);
+
+            fetch(`/api/omzet_sales?${queryParams.toString()}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Not authorized to fetch omzet sales data.');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    omzetSalesTableBody.innerHTML = ''; // Clear existing rows
+                    namaSalesTmoSelect.innerHTML = '<option value="">Pilih Sales</option>'; // Clear TMO sales dropdown
+
+                    if (data.length === 0) {
+                        omzetSalesTableBody.innerHTML = `<tr><td colspan="4" class="py-3 px-6 text-center">Tidak ada data omzet untuk periode ini.</td></tr>`;
+                    } else {
+                        data.forEach(item => {
+                            const row = `
+                                <tr class="border-b border-gray-200 hover:bg-gray-100">
+                                    <td class="py-3 px-6 text-left whitespace-nowrap">${item.nama_sales}</td>
+                                    <td class="py-3 px-6 text-left">${item.omzet_penjualan} dus</td> {# MODIFIED #}
+                                    <td class="py-3 px-6 text-left">${item.tmo} dus</td> {# MODIFIED #}
+                                    <td class="py-3 px-6 text-left font-bold">${item.total_omzet_bersih} dus</td> {# MODIFIED #}
+                                </tr>
+                            `;
+                            omzetSalesTableBody.insertAdjacentHTML('beforeend', row);
+
+                            // Populate TMO sales dropdown
+                            const option = document.createElement('option');
+                            option.value = item.nama_sales;
+                            option.textContent = item.nama_sales;
+                            namaSalesTmoSelect.appendChild(option);
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching omzet sales:', error);
+                    // showToast('Gagal memuat data omzet sales.', 'error'); // This toast might be redundant if backend redirects
+                });
+        }
+
+        tampilkanOmzetBtn.addEventListener('click', fetchOmzetSales);
+
+        simpanTmoBtn.addEventListener('click', function() {
+            const nama_sales = namaSalesTmoSelect.value;
+            const tmo_value = tmoValueInput.value;
+
+            if (!nama_sales || tmo_value === '') {
+                showToast('Pilih nama sales dan isi nilai TMO.', 'warning');
+                return;
+            }
+
+            fetch('/api/update_tmo', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    nama_sales: nama_sales,
+                    tmo: tmo_value
+                }),
+            })
+            .then(response => response.json().then(data => ({status: response.status, body: data})))
+            .then(({status, body}) => {
+                if (status >= 200 && status < 300) {
+                    showToast(body.message, 'success');
+                    tmoValueInput.value = '';
+                    namaSalesTmoSelect.value = '';
+                    fetchOmzetSales(); // Refresh omzet table
+                } else {
+                    showToast(body.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error updating TMO:', error);
+                showToast('Terjadi kesalahan saat menyimpan TMO.', 'error');
+            });
+        });
+
+        // Initial fetch
+        fetchOmzetSales();
+    });
+</script>
+{% endblock %}

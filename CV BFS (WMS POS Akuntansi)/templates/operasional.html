@@ -1,0 +1,387 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="text-3xl font-bold text-gray-800 mb-6">Data Operasional</h1>
+
+<div class="bg-white p-6 rounded-lg shadow-md mb-8">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Tambah Data Operasional</h2>
+    <form id="operasionalForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal</label>
+            <input type="date" id="tanggal" name="tanggal" required
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
+            <select id="kategori" name="kategori" required
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                <option value="">Pilih Kategori</option>
+                <option value="BBM">BBM</option>
+                <option value="Uang Makan">Uang Makan</option>
+                <option value="Gaji">Gaji</option>
+                <option value="Operasional">Operasional</option>
+                <option value="ATK">ATK</option>
+                <option value="Lainnya">Lainnya</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nominal</label>
+            <input type="number" id="nominal" name="nominal" required min="0"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Keterangan</label>
+            <input type="text" id="keterangan" name="keterangan" required
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+    </form>
+    <div class="mt-4 flex gap-2">
+        {% if session.get('role') in ['admin_gudang', 'owner'] %}
+        <button type="submit" form="operasionalForm"
+                class="bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-600 transition">
+            <i class="fas fa-plus mr-2"></i>Tambah
+        </button>
+        {% else %}
+        <button type="button" class="bg-gray-400 text-white px-4 py-2 rounded-md cursor-not-allowed" disabled>
+            <i class="fas fa-plus mr-2"></i>Tambah (No Akses)
+        </button>
+        {% endif %}
+        <button type="button" onclick="resetForm()"
+                class="bg-gray-500 text-white px-4 py-2 rounded-md hover:bg-gray-600 transition">
+            <i class="fas fa-undo mr-2"></i>Reset
+        </button>
+    </div>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md mb-8">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Filter Data</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Dari Tanggal</label>
+            <input type="date" id="filterDari" 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Sampai Tanggal</label>
+            <input type="date" id="filterSampai" 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
+            <select id="filterKategori"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                <option value="">Semua Kategori</option>
+                <option value="BBM">BBM</option>
+                <option value="Uang Makan">Uang Makan</option>
+                <option value="Gaji">Gaji</option>
+                <option value="Operasional">Operasional</option>
+                <option value="ATK">ATK</option>
+                <option value="Lainnya">Lainnya</option>
+            </select>
+        </div>
+    </div>
+    <div class="mt-4 flex gap-2">
+        <button onclick="filterData()"
+                class="bg-secondary text-white px-4 py-2 rounded-md hover:bg-green-600 transition">
+            <i class="fas fa-filter mr-2"></i>Filter
+        </button>
+        <button onclick="clearFilter()"
+                class="bg-gray-500 text-white px-4 py-2 rounded-md hover:bg-gray-600 transition">
+            <i class="fas fa-times mr-2"></i>Clear
+        </button>
+        {% if session.get('role') == 'owner' %}
+        <button onclick="exportToExcel()"
+                class="bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600 transition">
+            <i class="fas fa-file-excel mr-2"></i>Export Excel
+        </button>
+        {% else %}
+        <button class="bg-gray-400 text-white px-4 py-2 rounded-md cursor-not-allowed" disabled>
+            <i class="fas fa-file-excel mr-2"></i>Export Excel (Hanya Owner)
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md mb-8">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Data Operasional</h2>
+    <div class="overflow-x-auto">
+        <table class="min-w-full bg-white border border-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">No</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategori</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Keterangan</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nominal</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="operasionalTableBody" class="bg-white divide-y divide-gray-200">
+                <!-- Data will be populated by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md">
+    <h3 class="text-xl font-semibold text-gray-700 mb-4">Ringkasan</h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-gray-50 p-4 rounded-lg shadow">
+            <h4 class="text-sm font-medium text-gray-500">Total Transaksi</h4>
+            <p id="totalTransaksi" class="text-2xl font-bold text-gray-900">0</p>
+        </div>
+        <div class="bg-gray-50 p-4 rounded-lg shadow">
+            <h4 class="text-sm font-medium text-gray-500">Total Nominal</h4>
+            <p id="totalNominal" class="text-2xl font-bold text-green-600">Rp 0</p>
+        </div>
+        <div class="bg-gray-50 p-4 rounded-lg shadow">
+            <h4 class="text-sm font-medium text-gray-500">Rata-rata per Transaksi</h4>
+            <p id="rataRata" class="text-2xl font-bold text-blue-600">Rp 0</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let operasionalData = [];
+let editingId = null;
+const userRole = "{{ session.get('role') }}"; // Get user role from session
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('tanggal').value = getTodayDateForInput();
+    loadOperasionalData();
+});
+
+// Form submission
+document.getElementById('operasionalForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = {
+        tanggal: formatDate(document.getElementById('tanggal').value),
+        kategori: document.getElementById('kategori').value,
+        keterangan: document.getElementById('keterangan').value,
+        nominal: parseInt(document.getElementById('nominal').value)
+    };
+
+    try {
+        const response = await fetch('/api/operasional', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData)
+        });
+
+        const result = await response.json();
+        
+        if (result.success) {
+            showToast(result.message, 'success');
+            resetForm();
+            loadOperasionalData();
+        } else {
+            showToast(result.message, 'error');
+        }
+    } catch (error) {
+        showToast('Terjadi kesalahan saat menyimpan data', 'error');
+    }
+});
+
+// Load data
+async function loadOperasionalData() {
+    try {
+        const response = await fetch('/api/operasional');
+        if (!response.ok) {
+            throw new Error('Not authorized to fetch operasional data.');
+        }
+        operasionalData = await response.json();
+        displayOperasionalData(operasionalData);
+        updateSummary(operasionalData);
+    } catch (error) {
+        console.error('Error loading operasional data:', error);
+        // showToast('Gagal memuat data operasional', 'error'); // This toast might be redundant if backend redirects
+    }
+}
+
+// Display data
+function displayOperasionalData(data) {
+    const tbody = document.getElementById('operasionalTableBody');
+    tbody.innerHTML = '';
+    
+    data.forEach((item, index) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${index + 1}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${item.tanggal}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${item.kategori}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${item.keterangan}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Rp ${item.nominal.toLocaleString('id-ID')}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                {% if session.get('role') == 'owner' %}
+                <button onclick="deleteOperasional(${item.id})" 
+                        class="text-red-600 hover:text-red-900 mr-2">
+                    <i class="fas fa-trash"></i>
+                </button>
+                {% else %}
+                <button class="text-gray-400 cursor-not-allowed" disabled>
+                    <i class="fas fa-trash"></i>
+                </button>
+                {% endif %}
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+// Update summary
+function updateSummary(data) {
+    const totalTransaksi = data.length;
+    const totalNominal = data.reduce((sum, item) => sum + item.nominal, 0);
+    const rataRata = totalTransaksi > 0 ? totalNominal / totalTransaksi : 0;
+
+    document.getElementById('totalTransaksi').textContent = totalTransaksi;
+    document.getElementById('totalNominal').textContent = `Rp ${totalNominal.toLocaleString('id-ID')}`;
+    document.getElementById('rataRata').textContent = `Rp ${Math.round(rataRata).toLocaleString('id-ID')}`;
+}
+
+// Filter data
+function filterData() {
+    const dari = document.getElementById('filterDari').value;
+    const sampai = document.getElementById('filterSampai').value;
+    const kategori = document.getElementById('filterKategori').value;
+
+    let filtered = [...operasionalData];
+
+    if (dari) {
+        const dariDate = new Date(dari);
+        filtered = filtered.filter(item => {
+            const itemDateParts = item.tanggal.split('-'); // DD-MM-YYYY
+            const itemDate = new Date(itemDateParts[2], itemDateParts[1] - 1, itemDateParts[0]);
+            return itemDate >= dariDate;
+        });
+    }
+
+    if (sampai) {
+        const sampaiDate = new Date(sampai);
+        filtered = filtered.filter(item => {
+            const itemDateParts = item.tanggal.split('-'); // DD-MM-YYYY
+            const itemDate = new Date(itemDateParts[2], itemDateParts[1] - 1, itemDateParts[0]);
+            return itemDate <= sampaiDate;
+        });
+    }
+
+    if (kategori) {
+        filtered = filtered.filter(item => item.kategori === kategori);
+    }
+
+    displayOperasionalData(filtered);
+    updateSummary(filtered);
+}
+
+// Clear filter
+function clearFilter() {
+    document.getElementById('filterDari').value = '';
+    document.getElementById('filterSampai').value = '';
+    document.getElementById('filterKategori').value = '';
+    displayOperasionalData(operasionalData);
+    updateSummary(operasionalData);
+}
+
+// Delete data
+async function deleteOperasional(id) {
+    if (userRole !== 'owner') {
+        showToast('Anda tidak memiliki izin untuk menghapus data.', 'error');
+        return;
+    }
+    if (confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+        try {
+            const response = await fetch(`/api/operasional/${id}`, {
+                method: 'DELETE'
+            });
+            
+            if (response.ok) {
+                showToast('Data berhasil dihapus', 'success');
+                loadOperasionalData();
+            } else {
+                const errorData = await response.json();
+                showToast(errorData.message || 'Gagal menghapus data', 'error');
+            }
+        } catch (error) {
+            showToast('Terjadi kesalahan saat menghapus data', 'error');
+        }
+    }
+}
+
+// Export to Excel
+async function exportToExcel() {
+    if (userRole !== 'owner') {
+        showToast('Anda tidak memiliki izin untuk mengekspor data.', 'error');
+        return;
+    }
+
+    const filterDari = document.getElementById('filterDari').value;
+    const filterSampai = document.getElementById('filterSampai').value;
+    const filterKategori = document.getElementById('filterKategori').value;
+
+    let dataToExport = [...operasionalData];
+    
+    // Re-filter data based on current filter settings before exporting
+    if (filterDari || filterSampai || filterKategori) {
+        dataToExport = operasionalData.filter(item => {
+            const itemDateParts = item.tanggal.split('-'); // DD-MM-YYYY
+            const itemDate = new Date(itemDateParts[2], itemDateParts[1] - 1, itemDateParts[0]);
+
+            let matchDate = true;
+            if (filterDari) {
+                const dariDate = new Date(filterDari);
+                matchDate = matchDate && (itemDate >= dariDate);
+            }
+            if (filterSampai) {
+                const sampaiDate = new Date(filterSampai);
+                matchDate = matchDate && (itemDate <= sampaiDate);
+            }
+
+            let matchKategori = true;
+            if (filterKategori) {
+                matchKategori = item.kategori === filterKategori;
+            }
+            return matchDate && matchKategori;
+        });
+    }
+
+    const formData = new FormData();
+    formData.append('operasional_data', JSON.stringify(dataToExport));
+
+    try {
+        const response = await fetch('/export_operasional_excel', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = response.headers.get('content-disposition')?.split('filename=')[1] || 'operasional.xlsx';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            showToast('Data berhasil diekspor', 'success');
+        } else {
+            const errorData = await response.json();
+            showToast(errorData.message || 'Gagal mengekspor data', 'error');
+        }
+    } catch (error) {
+        showToast('Terjadi kesalahan saat mengekspor data', 'error');
+    }
+}
+
+// Reset form
+function resetForm() {
+    document.getElementById('operasionalForm').reset();
+    document.getElementById('tanggal').value = getTodayDateForInput();
+    editingId = null;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,5 @@
+Flask
+Flask-SQLAlchemy
+python-dotenv
+openpyxl
+Werkzeug # NEW: Tambahkan ini untuk hashing password

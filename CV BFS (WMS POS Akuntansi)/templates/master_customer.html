@@ -1,0 +1,306 @@
+<!-- wms_web/templates/master_customer.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="text-3xl font-bold text-gray-800 mb-6">Master Customer</h1>
+
+<div class="bg-white p-6 rounded-lg shadow-md mb-8">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Tambah Customer Baru</h2>
+    <form id="add-customer-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label for="nama_customer" class="block text-sm font-medium text-gray-700">Nama Customer</label>
+            <input type="text" id="nama_customer" name="nama_customer" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" required>
+        </div>
+        <div>
+            <label for="no_telp" class="block text-sm font-medium text-gray-700">No Telepon</label>
+            <input type="text" id="no_telp" name="no_telp" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2">
+        </div>
+        <div class="md:col-span-2">
+            <label for="alamat" class="block text-sm font-medium text-gray-700">Alamat</label>
+            <input type="text" id="alamat" name="alamat" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2">
+        </div>
+        <div>
+            <label for="email" class="block text-sm font-medium text-gray-700">Email (opsional)</label>
+            <input type="email" id="email" name="email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2">
+        </div>
+        <div>
+            <label for="npwp" class="block text-sm font-medium text-gray-700">NPWP (opsional)</label>
+            <input type="text" id="npwp" name="npwp" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2">
+        </div>
+        <div>
+            <label for="limit_kredit" class="block text-sm font-medium text-gray-700">Limit Kredit (opsional)</label>
+            <input type="number" id="limit_kredit" name="limit_kredit" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2" min="0">
+        </div>
+        <div class="md:col-span-2 flex justify-end">
+            {% if session.get('role') == 'owner' or session.get('role') == 'admin_gudang' %}
+            <button type="submit" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-75">
+                <i class="fas fa-plus mr-2"></i> Tambah Customer
+            </button>
+            {% else %}
+            <button type="submit" class="bg-gray-400 text-white px-4 py-2 rounded-md cursor-not-allowed" disabled>
+                <i class="fas fa-plus mr-2"></i> Tambah Customer (No Akses)
+            </button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="bg-white p-6 rounded-lg shadow-md">
+    <h2 class="text-xl font-semibold text-gray-700 mb-4">Daftar Customer</h2>
+    <div class="overflow-x-auto">
+        <table class="min-w-full bg-white border border-gray-200">
+            <thead>
+                <tr class="bg-gray-100 text-gray-600 uppercase text-sm leading-normal">
+                    <th class="py-3 px-6 text-left">Nama Customer</th>
+                    <th class="py-3 px-6 text-left">Alamat</th>
+                    <th class="py-3 px-6 text-left">No Telepon</th>
+                    <th class="py-3 px-6 text-left">Email</th>
+                    <th class="py-3 px-6 text-left">NPWP</th>
+                    <th class="py-3 px-6 text-left">Limit Kredit</th>
+                    <th class="py-3 px-6 text-center">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="customer-table-body" class="text-gray-600 text-sm font-light">
+                <!-- Data will be loaded here by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="edit-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
+        <h3 class="text-xl font-semibold mb-4">Edit Data Customer</h3>
+        <form id="edit-customer-form">
+            <input type="hidden" id="edit-id">
+            <div class="grid grid-cols-1 gap-4 mb-4">
+                <div>
+                    <label for="edit-nama_customer" class="block text-sm font-medium text-gray-700">Nama Customer</label>
+                    <input type="text" id="edit-nama_customer" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                </div>
+                <div>
+                    <label for="edit-no_telp" class="block text-sm font-medium text-gray-700">No Telepon</label>
+                    <input type="text" id="edit-no_telp" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                </div>
+                <div>
+                    <label for="edit-alamat" class="block text-sm font-medium text-gray-700">Alamat</label>
+                    <input type="text" id="edit-alamat" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                </div>
+                <div>
+                    <label for="edit-email" class="block text-sm font-medium text-gray-700">Email (opsional)</label>
+                    <input type="email" id="edit-email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                </div>
+                <div>
+                    <label for="edit-npwp" class="block text-sm font-medium text-gray-700">NPWP (opsional)</label>
+                    <input type="text" id="edit-npwp" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                </div>
+                <div>
+                    <label for="edit-limit_kredit" class="block text-sm font-medium text-gray-700">Limit Kredit (opsional)</label>
+                    <input type="number" id="edit-limit_kredit" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" min="0">
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2">
+                <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-md border border-gray-300 hover:bg-gray-100">Batal</button>
+                <button type="submit" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-600">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const addCustomerForm = document.getElementById('add-customer-form');
+        const customerTableBody = document.getElementById('customer-table-body');
+
+        const editModal = document.getElementById('edit-modal');
+        const editCustomerForm = document.getElementById('edit-customer-form');
+        const editIdInput = document.getElementById('edit-id');
+        const editNamaCustomerInput = document.getElementById('edit-nama_customer');
+        const editNoTelpInput = document.getElementById('edit-no_telp');
+        const editAlamatInput = document.getElementById('edit-alamat');
+        const editEmailInput = document.getElementById('edit-email'); // ADDED
+        const editNpwpInput = document.getElementById('edit-npwp');
+        const editLimitKreditInput = document.getElementById('edit-limit_kredit');
+
+        const userRole = "{{ session.get('role') }}";
+
+        function fetchCustomers() {
+            fetch('/api/master_customer')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Not authorized to fetch customer data.');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    customerTableBody.innerHTML = '';
+                    if (data.length === 0) {
+                        customerTableBody.innerHTML = `<tr><td colspan="7" class="py-3 px-6 text-center">Belum ada data customer.</td></tr>`; // Adjusted colspan
+                    } else {
+                        data.forEach(customer => {
+                            const row = `
+                                <tr class="border-b border-gray-200 hover:bg-gray-100">
+                                    <td class="py-3 px-6 text-left whitespace-nowrap">${customer.nama_customer}</td>
+                                    <td class="py-3 px-6 text-left">${customer.alamat || '-'}</td>
+                                    <td class="py-3 px-6 text-left">${customer.no_telp || '-'}</td>
+                                    <td class="py-3 px-6 text-left">${customer.email || '-'}</td>
+                                    <td class="py-3 px-6 text-left">${customer.npwp || '-'}</td>
+                                    <td class="py-3 px-6 text-left">${customer.limit_kredit !== null ? formatRupiah(customer.limit_kredit) : '-'}</td>
+                                    <td class="py-3 px-6 text-center">
+                                        ${userRole === 'owner' ? `
+                                        <button type="button" data-id="${customer.id}"
+                                                data-nama="${customer.nama_customer}"
+                                                data-alamat="${customer.alamat || ''}"
+                                                data-telp="${customer.no_telp || ''}"
+                                                data-email="${customer.email || ''}"
+                                                data-npwp="${customer.npwp || ''}"
+                                                data-limit="${customer.limit_kredit !== null ? customer.limit_kredit : ''}"
+                                                class="edit-btn text-blue-500 hover:text-blue-700 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button type="button" data-id="${customer.id}" class="delete-btn text-red-500 hover:text-red-700">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                        ` : `
+                                        <span class="text-gray-400">No Akses</span>
+                                        `}
+                                    </td>
+                                </tr>
+                            `;
+                            customerTableBody.insertAdjacentHTML('beforeend', row);
+                        });
+
+                        document.querySelectorAll('.edit-btn').forEach(button => {
+                            button.addEventListener('click', openEditModal);
+                        });
+                        document.querySelectorAll('.delete-btn').forEach(button => {
+                            button.addEventListener('click', deleteCustomer);
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching customers:', error);
+                });
+        }
+
+        addCustomerForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const nama_customer = document.getElementById('nama_customer').value.trim();
+            const alamat = document.getElementById('alamat').value.trim();
+            const no_telp = document.getElementById('no_telp').value.trim();
+            const email = document.getElementById('email').value.trim(); // ADDED
+            const npwp = document.getElementById('npwp').value.trim();
+            const limit_kredit = document.getElementById('limit_kredit').value.trim();
+
+            fetch('/api/master_customer', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    nama_customer: nama_customer,
+                    alamat: alamat || null,
+                    no_telp: no_telp || null,
+                    email: email || null, // ADDED
+                    npwp: npwp || null,
+                    limit_kredit: limit_kredit || null
+                }),
+            })
+            .then(response => response.json().then(data => ({status: response.status, body: data})))
+            .then(({status, body}) => {
+                if (status >= 200 && status < 300) {
+                    showToast(body.message, 'success');
+                    addCustomerForm.reset();
+                    fetchCustomers();
+                } else {
+                    showToast(body.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error adding customer:', error);
+                showToast('Terjadi kesalahan saat menambahkan customer.', 'error');
+            });
+        });
+
+        function openEditModal(event) {
+            const button = event.currentTarget;
+            editIdInput.value = button.dataset.id;
+            editNamaCustomerInput.value = button.dataset.nama;
+            editNoTelpInput.value = button.dataset.telp;
+            editAlamatInput.value = button.dataset.alamat;
+            editEmailInput.value = button.dataset.email; // ADDED
+            editNpwpInput.value = button.dataset.npwp;
+            editLimitKreditInput.value = button.dataset.limit;
+            editModal.classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            editModal.classList.add('hidden');
+        }
+
+        editCustomerForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const id = editIdInput.value;
+            const nama_customer = editNamaCustomerInput.value.trim();
+            const no_telp = editNoTelpInput.value.trim();
+            const alamat = editAlamatInput.value.trim();
+            const email = editEmailInput.value.trim(); // ADDED
+            const npwp = editNpwpInput.value.trim();
+            const limit_kredit = editLimitKreditInput.value.trim();
+
+            fetch(`/api/master_customer/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    nama_customer: nama_customer,
+                    no_telp: no_telp || null,
+                    alamat: alamat || null,
+                    email: email || null, // ADDED
+                    npwp: npwp || null,
+                    limit_kredit: limit_kredit || null
+                }),
+            })
+            .then(response => response.json().then(data => ({status: response.status, body: data})))
+            .then(({status, body}) => {
+                if (status >= 200 && status < 300) {
+                    showToast(body.message, 'success');
+                    closeEditModal();
+                    fetchCustomers();
+                } else {
+                    showToast(body.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error updating customer:', error);
+                showToast('Terjadi kesalahan saat memperbarui customer.', 'error');
+            });
+        });
+
+        function deleteCustomer(event) {
+            const id = event.currentTarget.dataset.id;
+            if (confirm('Apakah Anda yakin ingin menghapus data customer ini?')) {
+                fetch(`/api/master_customer/${id}`, {
+                    method: 'DELETE',
+                })
+                .then(response => response.json().then(data => ({status: response.status, body: data})))
+                .then(({status, body}) => {
+                    if (status >= 200 && status < 300) {
+                        showToast(body.message, 'success');
+                        fetchCustomers();
+                    } else {
+                        showToast(body.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error deleting customer:', error);
+                    showToast('Terjadi kesalahan saat menghapus customer.', 'error');
+                });
+            }
+        }
+
+        fetchCustomers();
+    });
+</script>
+{% endblock %}
